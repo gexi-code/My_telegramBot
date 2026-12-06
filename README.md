@@ -1,26 +1,79 @@
-# My_telegramBot
-Telegram Anonymous Message Bot
-A Telegram bot built with Python, pyTelegramBotAPI, and
-Flask. Users can send messages or supported media to the bot after
-explicitly consenting to share their message and Telegram profile
-details with the configured recipient.
-Privacy note: This bot is not anonymous. After a user agrees, the
-bot forwards their message together with their first/last name (when
-available), username (when available), and numeric Telegram user ID.
+# ربات تلگرام ارسال پیام به گیرنده‌ی ثابت
 
-Features
-- /start displays a privacy notice and consent buttons.
-- Users must choose I agree before their messages are forwarded.
-- Supports text, photos, videos, voice messages, documents, audio, and
-  stickers.
-- Forwards the sender's available profile details to the configured
-  recipient.
-- Uses Telegram Webhook updates through a Flask web server.
-- Checks Telegram's webhook secret header.
-- Provides /health and / endpoints for service checks.
-- Designed for deployment as a Render Web Service.
-Tech stack
-- Python
-- pyTelegramBotAPI
-- Flask
-- Gunicorn
+هر کسی به این ربات پیام بدهد، ربات پیام را همراه با اطلاعات فرستنده (نام، یوزرنیم و آیدی) برای یک گیرنده‌ی ثابت می‌فرستد. فرستنده فقط تأیید ارسال را می‌بیند و از هویت گیرنده خبردار نمی‌شود.
+
+## امکانات
+
+- ارسال متن، عکس، ویدیو، ویس، فایل، آهنگ و استیکر
+- نمایش نام، یوزرنیم و آیدی عددی فرستنده برای گیرنده
+- سرور HTTP کوچک برای هاست‌هایی مثل Render که به یک پورت نیاز دارند
+- نوشته‌شده با Python و کتابخانه‌ی [pyTelegramBotAPI](https://github.com/eternnoir/pyTelegramBotAPI) (telebot)
+
+## ساختار پروژه
+
+```
+.
+├── bot.py              # کد اصلی ربات
+├── requirements.txt    # کتابخانه‌های لازم
+├── .env.example        # نمونه‌ی متغیرهای محیطی
+├── .gitignore
+└── README.md
+```
+
+## پیش‌نیازها
+
+- Python 3.9 یا بالاتر
+- توکن ربات از [@BotFather](https://t.me/BotFather) (دستور `/newbot`)
+- آیدی عددی تلگرام گیرنده (مثلاً از `@userinfobot`)
+- **گیرنده باید یک بار به ربات `/start` بزند**، وگرنه تلگرام اجازه‌ی پیام دادن ربات به او را نمی‌دهد
+
+## اجرا روی کامپیوتر
+
+```bash
+python -m venv venv
+source venv/bin/activate        # در ویندوز: venv\Scripts\activate
+pip install -r requirements.txt
+cp .env.example .env            # در ویندوز: copy .env.example .env
+```
+
+فایل `.env` را باز کن و مقدارها را بنویس:
+
+```
+BOT_TOKEN=توکن_ربات
+RECEIVER_ID=123456789
+```
+
+سپس:
+
+```bash
+python bot.py
+```
+
+## متغیرهای محیطی
+
+| نام | توضیح |
+| --- | --- |
+| `BOT_TOKEN` | توکن ربات از BotFather |
+| `RECEIVER_ID` | آیدی عددی کسی که پیام‌ها برایش فرستاده می‌شود |
+| `PORT` | پورت سرور HTTP (هاست‌ها خودشان تنظیم می‌کنند؛ پیش‌فرض ۸۰۰۰) |
+
+## دیپلوی روی Render
+
+1. پروژه را روی GitHub بگذار.
+2. در Render: **New ← Web Service** و ریپو را وصل کن.
+3. Build Command: `pip install -r requirements.txt`
+4. Start Command: `python bot.py`
+5. Instance Type: **Free**
+6. در بخش Environment، `BOT_TOKEN` و `RECEIVER_ID` را اضافه کن.
+7. بعد از دیپلوی، آدرس سرویس (`https://اسم-سرویس.onrender.com`) را در یک سرویس مانیتورینگ (مثل UptimeRobot یا cron-job.org) هر ۵ دقیقه پینگ کن، چون سرویس رایگان Render بعد از ۱۵ دقیقه بدون ترافیک ورودی خاموش می‌شود.
+
+## نکته‌های امنیتی
+
+- توکن را هرگز داخل کد ننویس و فایل `.env` را روی گیت نفرست.
+- اگر توکن لو رفت، در BotFather دستور `/revoke` را بزن و توکن جدید را جایگزین کن.
+- ربات را هم‌زمان در دو جا با یک توکن اجرا نکن، وگرنه خطای `409 Conflict` می‌گیری.
+
+## محدودیت‌ها
+
+- ربات عمومی است و هر کسی با یوزرنیمش می‌تواند به آن پیام بدهد.
+- Render ممکن است سرویس رایگان را هر زمان ری‌استارت کند و فایل‌سیستمش موقت است.
