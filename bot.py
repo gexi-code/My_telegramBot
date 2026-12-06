@@ -34,7 +34,7 @@ def sender_info(u):
 
 @bot.message_handler(commands=["start"])
 def start(message):
-    bot.reply_to(message, "سلام! پیامت را بنویس تا برسد.")
+    bot.reply_to(message, "حرف دلت رو بگو")
 
 
 @bot.message_handler(content_types=["text", "photo", "video", "voice", "document", "audio", "sticker"])
