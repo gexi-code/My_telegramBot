@@ -63,5 +63,5 @@ def run_web():
 
 
 threading.Thread(target=run_web, daemon=True).start()
-
+bot.remove_webhook()
 bot.infinity_polling()
