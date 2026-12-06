@@ -1,8 +1,8 @@
 import os
-import threading
-from http.server import BaseHTTPRequestHandler, HTTPServer
+import hashlib
 
 import telebot
+from flask import Flask, request
 
 # برای اجرای محلی: اگر python-dotenv نصب بود، فایل .env خوانده می‌شود
 try:
@@ -18,7 +18,12 @@ if not TOKEN or not RECEIVER_ID:
     raise SystemExit("BOT_TOKEN و RECEIVER_ID باید تنظیم شده باشند.")
 
 RECEIVER_ID = int(RECEIVER_ID)
-bot = telebot.TeleBot(TOKEN)
+bot = telebot.TeleBot(TOKEN, threaded=False)
+
+# مسیر مخفی webhook (از روی توکن ساخته می‌شود تا کسی نتواند به آن درخواست جعلی بفرستد)
+SECRET = hashlib.sha256(TOKEN.encode()).hexdigest()[:32]
+# Render این متغیر را خودکار تنظیم می‌کند
+BASE_URL = os.getenv("RENDER_EXTERNAL_URL") or os.getenv("BASE_URL")
 
 
 def sender_info(u):
@@ -42,26 +47,27 @@ def forward(message):
         bot.reply_to(message, "❌ ارسال نشد، بعداً امتحان کن.")
 
 
-# سرور HTTP کوچک: Render انتظار دارد سرویس روی یک پورت جواب بدهد
-class Health(BaseHTTPRequestHandler):
-    def do_GET(self):
-        self.send_response(200)
-        self.end_headers()
-        self.wfile.write(b"ok")
-
-    def do_HEAD(self):
-        self.send_response(200)
-        self.end_headers()
-
-    def log_message(self, *args):
-        pass
+app = Flask(__name__)
 
 
-def run_web():
-    port = int(os.getenv("PORT", 8000))
-    HTTPServer(("0.0.0.0", port), Health).serve_forever()
+@app.route("/", methods=["GET", "HEAD"])
+def index():
+    return "ok", 200
 
 
-threading.Thread(target=run_web, daemon=True).start()
-bot.remove_webhook()
-bot.infinity_polling()
+@app.route(f"/webhook/{SECRET}", methods=["POST"])
+def webhook():
+    update = telebot.types.Update.de_json(request.get_data().decode("utf-8"))
+    bot.process_new_updates([update])
+    return "", 200
+
+
+# هنگام بالا آمدن سرویس، آدرس webhook را به تلگرام می‌دهیم
+if BASE_URL:
+    bot.set_webhook(url=f"{BASE_URL}/webhook/{SECRET}")
+
+
+# اجرای محلی (بدون webhook): python bot.py
+if __name__ == "__main__":
+    bot.remove_webhook()
+    bot.infinity_polling()
