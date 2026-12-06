@@ -1,79 +1,57 @@
-# ربات تلگرام ارسال پیام به گیرنده‌ی ثابت
+Telegram Message Relay Bot
 
-هر کسی به این ربات پیام بدهد، ربات پیام را همراه با اطلاعات فرستنده (نام، یوزرنیم و آیدی) برای یک گیرنده‌ی ثابت می‌فرستد. فرستنده فقط تأیید ارسال را می‌بیند و از هویت گیرنده خبردار نمی‌شود.
+Anyone who messages this bot has their message forwarded, together with their details (name, username and ID), to a single fixed recipient. The sender only sees a delivery confirmation and never learns who the recipient is.
 
-## امکانات
-
-- ارسال متن، عکس، ویدیو، ویس، فایل، آهنگ و استیکر
-- نمایش نام، یوزرنیم و آیدی عددی فرستنده برای گیرنده
-- سرور HTTP کوچک برای هاست‌هایی مثل Render که به یک پورت نیاز دارند
-- نوشته‌شده با Python و کتابخانه‌ی [pyTelegramBotAPI](https://github.com/eternnoir/pyTelegramBotAPI) (telebot)
-
-## ساختار پروژه
-
-```
+Features
+Forwards text, photos, videos, voice messages, documents, audio and stickers
+Shows the sender's name, username and numeric ID to the recipient
+Includes a tiny HTTP server for hosts such as Render that require an open port
+Written in Python with pyTelegramBotAPI (telebot)
+Project structure
 .
-├── bot.py              # کد اصلی ربات
-├── requirements.txt    # کتابخانه‌های لازم
-├── .env.example        # نمونه‌ی متغیرهای محیطی
+├── bot.py              # main bot code
+├── requirements.txt    # dependencies
+├── .env.example        # example environment variables
 ├── .gitignore
 └── README.md
-```
-
-## پیش‌نیازها
-
-- Python 3.9 یا بالاتر
-- توکن ربات از [@BotFather](https://t.me/BotFather) (دستور `/newbot`)
-- آیدی عددی تلگرام گیرنده (مثلاً از `@userinfobot`)
-- **گیرنده باید یک بار به ربات `/start` بزند**، وگرنه تلگرام اجازه‌ی پیام دادن ربات به او را نمی‌دهد
-
-## اجرا روی کامپیوتر
-
-```bash
+Requirements
+Python 3.9 or newer
+A bot token from @BotFather (use /newbot)
+The recipient's numeric Telegram ID (for example, from @userinfobot)
+The recipient must send /start to the bot once. Otherwise Telegram will not let the bot message them.
+Running locally
+bash
 python -m venv venv
-source venv/bin/activate        # در ویندوز: venv\Scripts\activate
+source venv/bin/activate        # on Windows: venv\Scripts\activate
 pip install -r requirements.txt
-cp .env.example .env            # در ویندوز: copy .env.example .env
-```
+cp .env.example .env            # on Windows: copy .env.example .env
 
-فایل `.env` را باز کن و مقدارها را بنویس:
+Open .env and fill in your values:
 
-```
-BOT_TOKEN=توکن_ربات
+BOT_TOKEN=your_bot_token
 RECEIVER_ID=123456789
-```
 
-سپس:
+Then start the bot:
 
-```bash
+bash
 python bot.py
-```
-
-## متغیرهای محیطی
-
-| نام | توضیح |
-| --- | --- |
-| `BOT_TOKEN` | توکن ربات از BotFather |
-| `RECEIVER_ID` | آیدی عددی کسی که پیام‌ها برایش فرستاده می‌شود |
-| `PORT` | پورت سرور HTTP (هاست‌ها خودشان تنظیم می‌کنند؛ پیش‌فرض ۸۰۰۰) |
-
-## دیپلوی روی Render
-
-1. پروژه را روی GitHub بگذار.
-2. در Render: **New ← Web Service** و ریپو را وصل کن.
-3. Build Command: `pip install -r requirements.txt`
-4. Start Command: `python bot.py`
-5. Instance Type: **Free**
-6. در بخش Environment، `BOT_TOKEN` و `RECEIVER_ID` را اضافه کن.
-7. بعد از دیپلوی، آدرس سرویس (`https://اسم-سرویس.onrender.com`) را در یک سرویس مانیتورینگ (مثل UptimeRobot یا cron-job.org) هر ۵ دقیقه پینگ کن، چون سرویس رایگان Render بعد از ۱۵ دقیقه بدون ترافیک ورودی خاموش می‌شود.
-
-## نکته‌های امنیتی
-
-- توکن را هرگز داخل کد ننویس و فایل `.env` را روی گیت نفرست.
-- اگر توکن لو رفت، در BotFather دستور `/revoke` را بزن و توکن جدید را جایگزین کن.
-- ربات را هم‌زمان در دو جا با یک توکن اجرا نکن، وگرنه خطای `409 Conflict` می‌گیری.
-
-## محدودیت‌ها
-
-- ربات عمومی است و هر کسی با یوزرنیمش می‌تواند به آن پیام بدهد.
-- Render ممکن است سرویس رایگان را هر زمان ری‌استارت کند و فایل‌سیستمش موقت است.
+Environment variables
+Name	Description
+BOT_TOKEN	Bot token from BotFather
+RECEIVER_ID	Numeric ID of the person who receives the messages
+PORT	Port for the HTTP server (hosts set this automatically; defaults to 8000)
+Deploying on Render
+Push the project to GitHub.
+In Render, choose New → Web Service and connect the repository.
+Build Command: pip install -r requirements.txt
+Start Command: python bot.py
+Instance Type: Free
+Under Environment, add BOT_TOKEN and RECEIVER_ID.
+After the deploy finishes, ping the service URL (https://your-service.onrender.com) every 5 minutes with a monitoring service such as UptimeRobot or cron-job.org. Free Render web services spin down after 15 minutes without inbound traffic.
+Security notes
+Never hard-code the token, and never commit your .env file.
+If the token leaks, send /revoke to BotFather and replace it with the new one.
+Do not run the bot in two places with the same token, or you will get a 409 Conflict error.
+Limitations
+The bot is public: anyone who knows its username can message it.
+Render may restart a free service at any time, and its filesystem is ephemeral.
