@@ -6,7 +6,6 @@ import logging
 import telebot
 from flask import Flask, request
 
-# برای اجرای محلی: اگر python-dotenv نصب بود، فایل .env خوانده می‌شود
 try:
     from dotenv import load_dotenv
     load_dotenv()
@@ -25,24 +24,29 @@ if not TOKEN or not RECEIVER_ID:
 RECEIVER_ID = int(RECEIVER_ID)
 bot = telebot.TeleBot(TOKEN, threaded=False)
 
-# مسیر مخفی webhook (از روی توکن ساخته می‌شود تا کسی نتواند به آن درخواست جعلی بفرستد)
 SECRET = hashlib.sha256(TOKEN.encode()).hexdigest()[:32]
-# Render این متغیر را خودکار تنظیم می‌کند
 BASE_URL = os.getenv("RENDER_EXTERNAL_URL") or os.getenv("BASE_URL")
 
 CONTENT_TYPES = ["text", "photo", "video", "voice", "document", "audio", "sticker"]
 
-# شماره‌ی پیام‌های ارسال‌شده برای گیرنده -> آیدی فرستنده‌ی اصلی
-# (در حافظه است و با ری‌استارت سرویس پاک می‌شود؛ پیام اطلاعات فرستنده چون آیدی را در متن دارد، همیشه کار می‌کند)
 message_to_sender = {}
 
 ID_PATTERN = re.compile(r"🆔 آیدی: (\d+)")
 
 
-def say(chat_id, text):
+START_BUTTON = "🚀 شروع"
+
+
+def start_keyboard():
+    kb = telebot.types.ReplyKeyboardMarkup(resize_keyboard=True)
+    kb.add(telebot.types.KeyboardButton(START_BUTTON))
+    return kb
+
+
+def say(chat_id, text, markup=None):
     """ارسال پیام ساده (بدون ریپلای)؛ اگر شکست خورد فقط لاگ می‌کند و خطا نمی‌دهد."""
     try:
-        bot.send_message(chat_id, text)
+        bot.send_message(chat_id, text, reply_markup=markup)
     except Exception:
         log.exception("could not send message to %s", chat_id)
 
@@ -67,7 +71,13 @@ def start(message):
     if message.from_user.id == RECEIVER_ID:
         say(message.chat.id, "سلام! برای جواب دادن به هر پیام، روی همان پیام (یا پیام «پیام جدید») ریپلای بزن و جوابت را بنویس.")
     else:
-        say(message.chat.id, "سلام! پیامت را بنویس تا برسد.")
+        say(message.chat.id, "سلام! پیامت را بنویس تا برسد.", start_keyboard())
+
+
+@bot.message_handler(func=lambda m: m.text == START_BUTTON and m.from_user.id != RECEIVER_ID)
+def start_button(message):
+    """وقتی کاربر دکمه‌ی «شروع» را می‌زند، همان خوش‌آمدگویی نشان داده می‌شود (فوروارد نمی‌شود)."""
+    say(message.chat.id, "سلام! پیامت را بنویس تا برسد.", start_keyboard())
 
 
 @bot.message_handler(content_types=CONTENT_TYPES, func=lambda m: m.from_user.id == RECEIVER_ID)
@@ -119,19 +129,20 @@ def webhook():
         update = telebot.types.Update.de_json(request.get_data().decode("utf-8"))
         bot.process_new_updates([update])
     except Exception:
-        # همیشه 200 برمی‌گردانیم؛ وگرنه تلگرام همان پیام را بارها دوباره می‌فرستد
         log.exception("error while processing update")
     return "", 200
 
 
-# هنگام بالا آمدن سرویس، آدرس webhook را به تلگرام می‌دهیم
+try:
+    bot.set_my_commands([telebot.types.BotCommand("start", "شروع")])
+except Exception:
+    log.exception("could not set commands")
+
 if BASE_URL:
-    # drop_pending_updates: پیام‌های گیرکرده‌ی قبلی (که باعث حلقه‌ی خطا شده‌اند) پاک می‌شوند
     bot.remove_webhook()
     bot.set_webhook(url=f"{BASE_URL}/webhook/{SECRET}", drop_pending_updates=True)
 
 
-# اجرای محلی (بدون webhook): python bot.py
 if __name__ == "__main__":
     bot.remove_webhook()
     bot.infinity_polling()
